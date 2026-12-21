@@ -1,6 +1,6 @@
 [package]
 name = "commons-uploader"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons"
