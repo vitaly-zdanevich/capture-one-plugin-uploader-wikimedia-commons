@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<settings>
+  <id>org.vitaly.commons</id>
+  <entryPoint>CommonsUploader</entryPoint>
+  <name>Commons Uploader</name>
+  <version>0.1.0</version>
+  <manufacturer>Vitaly Zdanevich</manufacturer>
+  <description>Review JPEG exports for Wikimedia Commons.</description>
+  <supportUrl>https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons</supportUrl>
+</settings>

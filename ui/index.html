@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>Commons Uploader · Capture One</title>
+	<link rel="stylesheet" href="/style.css">
+	<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+	<svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+		<rect x="2" y="2" width="32" height="32" rx="9"/><path d="M9 24h18M18 21V9m-6 6 6-6 6 6" stroke-linejoin="round"/>
+	</svg>
+	<h1>Commons Uploader</h1><span id="count"></span>
+	<button id="finish">Save &amp; close</button>
+</header>
+<main>
+	<p id="notice" role="status">Reading exports…</p>
+	<fieldset id="workspace" hidden>
+		<aside>
+			<figure>
+				<img id="preview" alt="Selected JPEG export">
+				<figcaption><b id="original"></b><span id="size"></span></figcaption>
+			</figure>
+			<section>
+				<h2>Batch rename</h2>
+				<label>Filename prefix<input id="prefix" placeholder="e.g. Batumi "></label>
+				<div class="pair">
+					<label>Find (regex)<input id="pattern" placeholder="^IMG_" spellcheck="false"></label>
+					<label>Replace with<input id="replacement" placeholder="Batumi_" spellcheck="false"></label>
+				</div>
+				<small>Applies to all titles before adding the prefix. Use $1 for the first capture group.</small>
+				<nav id="queue" aria-label="Export queue"></nav>
+			</section>
+		</aside>
+		<article>
+			<section id="metadata">
+				<div class="line"><h2>File details</h2><small id="saved" role="status"></small></div>
+				<label>Title<input id="title" maxlength="255" required></label>
+				<output id="filename" for="title prefix pattern replacement"></output>
+				<label>Description<textarea id="description" rows="3" required placeholder="What does this photo show?"></textarea></label>
+				<div class="pair">
+					<label>Author<input id="author" placeholder="Your Commons username"></label>
+					<label>Capture date<input type="date" id="date"></label>
+				</div>
+				<label>License<select id="license">
+					<option value="cc-by-4.0">Creative Commons Attribution 4.0 (CC BY 4.0)</option>
+					<option value="cc-by-sa-4.0">Creative Commons Attribution-ShareAlike 4.0</option>
+					<option value="cc0">CC0 1.0 Universal</option>
+				</select></label>
+				<div id="categories">
+					<label>Categories<input id="category" autocomplete="off" placeholder="Search Commons or type a category and press Enter"></label>
+					<div id="suggestions" hidden></div>
+					<div id="chips"></div>
+				</div>
+				<div class="line"><h3>Camera location</h3><button id="toggleMap" aria-expanded="false">Pick on map</button></div>
+				<div class="pair">
+					<label>Latitude<input type="number" id="lat" min="-90" max="90" step="any" placeholder="−90 to 90"></label>
+					<label>Longitude<input type="number" id="lon" min="-180" max="180" step="any" placeholder="−180 to 180"></label>
+				</div>
+				<small id="exif"></small>
+				<div id="mapPanel" hidden>
+					<div id="map">
+						<div id="tiles"></div><div id="pin" hidden></div>
+						<div class="zoom"><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></div>
+						<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+					</div>
+					<small>Drag to pan and click to set the camera position. OpenStreetMap serves tiles for the visible area.</small>
+				</div>
+			</section>
+			<section id="account">
+				<div class="line"><h2 id="accountTitle">Commons account</h2><button id="forget" hidden>Sign out &amp; forget</button></div>
+				<form id="login" autocomplete="off">
+					<label>Sign-in method<select id="method"><option value="regular">Wikimedia account</option><option value="bot">Bot Password</option></select></label>
+					<div class="pair">
+						<label>Username<input id="username" required autocomplete="off"></label>
+						<label>Password<input type="password" id="password" autocomplete="off"></label>
+					</div>
+					<label id="otp">Authenticator code (if enabled)<input id="code" inputmode="numeric" autocomplete="one-time-code"></label>
+					<small id="help" hidden>Use the username and password from <a href="https://commons.wikimedia.org/wiki/Special:BotPasswords" target="_blank" rel="noopener">Bot Passwords</a>.</small>
+					<div class="line"><label class="check" id="rememberLabel"><input type="checkbox" id="remember">Remember me on this device</label><button>Sign in</button></div>
+				</form>
+				<p id="loginMessage" role="status"></p>
+			</section>
+			<section>
+				<label class="check"><input type="checkbox" id="own">This is my own work. I agree to publish it under the selected license.</label>
+				<progress hidden id="progress"></progress>
+				<div id="result" role="status"></div>
+				<div class="line"><button id="discard">Discard draft</button><button id="upload" class="primary" disabled>Upload to Commons</button></div>
+			</section>
+		</article>
+	</fieldset>
+</main>
+</body>
+</html>

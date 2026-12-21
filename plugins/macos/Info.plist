@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundlePackageType</key><string>BNDL</string>
+	<key>NSPrincipalClass</key><string>CommonsUploader</string>
+	<key>CFBundleExecutable</key><string>CommonsUploader</string>
+	<key>CFBundleIdentifier</key><string>org.vitaly.commons</string>
+	<key>CFBundleName</key><string>Commons Uploader</string>
+	<key>CFBundleDisplayName</key><string>Commons Uploader</string>
+	<key>CFBundleShortVersionString</key><string>0.1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleGetInfoString</key><string>Review JPEG exports for Wikimedia Commons.</string>
+	<key>COPluginAuthor</key><string>Vitaly Zdanevich</string>
+	<key>COPluginAuthorURL</key><string>https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons</string>
+</dict>
+</plist>

@@ -1,0 +1,106 @@
+name: CI
+on:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    if: github.event.deleted != true
+    timeout-minutes: 360
+    outputs:
+      revisions: ${{ steps.select.outputs.revisions }}
+    steps:
+      - id: select
+        name: Select each pushed commit or the PR merge revision
+        run: |
+          revisions=$(jq -c 'if (.commits | length) > 0 then [.commits[].id] else [env.GITHUB_SHA] end' "$GITHUB_EVENT_PATH")
+          echo "revisions=$revisions" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: commits
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(needs.commits.outputs.revisions) }}
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
+      - name: Set up stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - run: cargo fmt --all --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - uses: actions/setup-node@v7
+        if: runner.os == 'Linux'
+        with:
+          node-version: 24
+          cache: npm
+      - name: Lint and test the browser form
+        if: runner.os == 'Linux'
+        run: |
+          npm ci
+          npm run lint
+          npm test
+          npx playwright install --with-deps chromium webkit
+          npm run test:browser
+          shellcheck plugins/macos/build.sh
+      - name: Build universal Mac bundle and launcher
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          bash plugins/macos/build.sh
+      - name: Build Windows uploader and test the installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --release --locked
+          if ($LASTEXITCODE) { throw 'Windows build failed.' }
+          ./plugins/windows/build.ps1
+      - uses: actions/upload-artifact@v7
+        if: runner.os != 'Linux'
+        with:
+          name: commons-${{ matrix.revision }}-${{ runner.os }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [commits, check]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        revision: ${{ fromJSON(needs.commits.outputs.revisions) }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: commons-${{ matrix.revision }}-*
+          merge-multiple: true
+          path: dist
+      - name: Publish both archives for this revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVISION: ${{ matrix.revision }}
+        run: |
+          cd dist
+          sha256sum Commons-Uploader-{macOS,Windows}.zip > SHA256SUMS
+          tag="build-$REVISION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" ./*.zip SHA256SUMS --clobber
+          else
+            gh release create "$tag" ./*.zip SHA256SUMS --target "$REVISION" --prerelease \
+              --title "Commons Uploader · $REVISION" \
+              --notes "Test build. Installation instructions are in the README inside each archive."
+          fi
