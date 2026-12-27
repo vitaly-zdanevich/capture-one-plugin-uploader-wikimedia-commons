@@ -25,7 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         revision: ${{ fromJSON(needs.commits.outputs.revisions) }}
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Build both Mac architectures on Intel to avoid the ARM runner queue.
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 360
     steps:
