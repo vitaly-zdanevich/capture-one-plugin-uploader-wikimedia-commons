@@ -1,0 +1,18 @@
+{
+    "_schema": "/toolinfo/1.2.2",
+    "name": "capture-one-commons-uploader",
+    "title": "Commons Uploader for Capture One",
+    "subtitle": "Review and upload JPEG exports to Wikimedia Commons on Windows and macOS",
+    "description": "Open JPEGs from a Capture One export recipe or drop them onto the standalone uploader. Review EXIF metadata, rename photos in batches, add categories and choose a license before uploading to Wikimedia Commons. You can save a draft and resume it later. The plugin has been tested in Capture One on macOS. The Windows plugin is experimental.",
+    "url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons#install",
+    "author": "Vitaly Zdanevich",
+    "tool_type": "desktop app",
+    "experimental": true,
+    "for_wikis": ["commons.wikimedia.org"],
+    "available_ui_languages": ["en"],
+    "license": "MIT",
+    "repository": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons",
+    "user_docs_url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons#try-it-without-publishing",
+    "developer_docs_url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons#development",
+    "bugtracker_url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/issues"
+}

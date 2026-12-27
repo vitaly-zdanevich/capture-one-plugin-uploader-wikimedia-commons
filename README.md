@@ -2,11 +2,11 @@
 
 Review JPEG exports from Capture One and publish your own photographs to [Wikimedia Commons](https://commons.wikimedia.org/). A native **Open With** plugin starts a Rust application that opens a review form in your default browser. You decide when to publish each photo.
 
-**First test build.** The native plugins still need testing inside Capture One on both platforms. Both packages include a standalone launcher so you can also use the export recipe directly. The builds are independent of Capture One and Wikimedia. The macOS package is signed ad hoc and has no Apple notarization. The Windows executable is unsigned.
+**Compatibility.** The plugin has been tested in Capture One on macOS. The Windows plugin still needs testing inside Capture One. Both packages include a standalone launcher so you can also use the export recipe directly. The builds are independent of Capture One and Wikimedia. The macOS package is signed ad hoc and has no Apple notarization. The Windows executable is unsigned.
 
 ## Install
 
-Download the archive for your computer from [GitHub Releases](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases). Use the platform ZIP in **Assets**. The automatically generated source archives contain source code only.
+Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop), or download the platform ZIP from **Assets** in [GitHub Releases](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases). The automatically generated source archives contain source code only.
 
 ### Windows x64
 
@@ -17,6 +17,19 @@ Download the archive for your computer from [GitHub Releases](https://github.com
 
 If the plugin is unavailable, choose the extracted `commons-uploader.exe` as the external application in your export recipe. You can also drag several JPEGs onto the executable.
 
+#### Windows with Scoop
+
+With [Scoop](https://scoop.sh/) and Git installed, run in PowerShell:
+
+```powershell
+scoop bucket add capture-one-commons https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons
+scoop install capture-one-commons/capture-one-commons-uploader
+```
+
+Scoop adds **Commons Uploader** to the Start menu. To install the plugin, close Capture One, run **Install Commons Uploader for Capture One** from the Start menu, then enable it in **Edit → Preferences → Plugins**. Run the installer again after a Scoop update.
+
+The plugin has its own copy of the uploader in `%LOCALAPPDATA%\CaptureOne\Plugins\org.vitaly.commons`. To remove that copy, close Capture One and delete that folder.
+
 ### macOS on Apple silicon or Intel
 
 1. Extract `Commons-Uploader-macOS.zip`. Move `Commons Uploader.app` to Applications. Keep the app for reopening drafts.
@@ -24,6 +37,17 @@ If the plugin is unavailable, choose the extracted `commons-uploader.exe` as the
 3. If the plugin is unavailable, choose `Commons Uploader.app` in the export recipe or drag JPEGs onto the app. macOS may ask you to approve the application. Check the download source and the release checksum before opening a test build.
 
 See [Capture One's plugin installation instructions](https://support.captureone.com/hc/en-us/articles/360002659798-Installing-a-plugin-for-publishing-images).
+
+#### macOS with Homebrew
+
+Close Capture One. If you already installed the app and plugin manually, move those copies aside first. To install both from this project's [Homebrew](https://brew.sh/) tap, run:
+
+```sh
+brew tap vitaly-zdanevich/capture-one https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons.git
+brew install --cask vitaly-zdanevich/capture-one/capture-one-commons-uploader
+```
+
+Open **Capture One → Settings → Plugins** and enable **Commons Uploader**.
 
 ## Try it without publishing
 
@@ -83,9 +107,11 @@ On Linux, run `npx playwright install --with-deps chromium webkit` followed by `
 
 CI checks pushes and pull requests on Linux, Windows and macOS. Successful branch pushes produce prereleases tagged `build-<commit SHA>` with both platform archives and checksums. Pull requests only produce workflow artifacts.
 
+The [Homebrew cask](Casks/capture-one-commons-uploader.rb) and [Scoop manifest](bucket/capture-one-commons-uploader.json) pin a specific build. To publish an update, change each version, platform ZIP URL and SHA-256 together using the new release's `SHA256SUMS`.
+
 ### References
 
-- [Capture One developer portal](https://www.captureone.com/en/partnerships/developer), [Windows Immich Publisher](https://github.com/ahavriluk/capture-one-immich-publisher) and [macOS plugin interface research](https://github.com/LrGenius/LrGeniusAI/tree/main/capture-one). The macOS bridge uses a small set of independently documented selectors that need validation in the host.
+- [Capture One developer portal](https://www.captureone.com/en/partnerships/developer), [Windows Immich Publisher](https://github.com/ahavriluk/capture-one-immich-publisher) and [macOS plugin interface research](https://github.com/LrGenius/LrGeniusAI/tree/main/capture-one).
 - [MediaWiki login](https://www.mediawiki.org/wiki/API:Login), [prefix search](https://www.mediawiki.org/wiki/API:Prefixsearch) and [chunked uploads](https://www.mediawiki.org/wiki/API:Upload).
 - [PWA Wikimedia Commons Uploader](https://github.com/vitaly-zdanevich/PWAWikimediaCommonsUploader) provided the filename rules and workflow reference. See also the [gThumb uploader](https://gitlab.com/vitaly-zdanevich/upload_to_commons_with_categories_from_iptc) and [other Commons upload tools](https://commons.wikimedia.org/wiki/Commons:Upload_tools).
 
