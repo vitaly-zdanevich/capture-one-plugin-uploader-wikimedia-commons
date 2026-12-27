@@ -5,7 +5,7 @@
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/download/build-1c9bf514272029b96296d2df1c073118a1242cb2/Commons-Uploader-Windows.zip",
+            "url": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/download/v0.1.1/Commons-Uploader-Windows.zip",
             "hash": "91be78b4d3cd3af5f33e21eee3de9e0228e129995a4b16973e732100800f06d5"
         }
     },

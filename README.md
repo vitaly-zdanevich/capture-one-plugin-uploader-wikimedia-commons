@@ -6,7 +6,7 @@ Review JPEG exports from Capture One and publish your own photographs to [Wikime
 
 ## Install
 
-Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop), or download the platform ZIP from **Assets** in [GitHub Releases](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases). The automatically generated source archives contain source code only.
+Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop). For manual installation, download the platform ZIP from **Assets** in [release 0.1.1](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/tag/v0.1.1). The automatically generated source archives contain source code only.
 
 ### Windows x64
 
@@ -107,7 +107,7 @@ On Linux, run `npx playwright install --with-deps chromium webkit` followed by `
 
 CI checks pushes and pull requests on Linux, Windows and macOS. Successful branch pushes produce prereleases tagged `build-<commit SHA>` with both platform archives and checksums. Pull requests only produce workflow artifacts.
 
-The [Homebrew cask](Casks/capture-one-commons-uploader.rb) and [Scoop manifest](bucket/capture-one-commons-uploader.json) pin a specific build. To publish an update, change each version, platform ZIP URL and SHA-256 together using the new release's `SHA256SUMS`.
+For a package update, attach both ZIPs and `SHA256SUMS` from the same CI build to its `v<version>` release. Update the versions and checksums in the [Homebrew cask](Casks/capture-one-commons-uploader.rb) and [Scoop manifest](bucket/capture-one-commons-uploader.json), the Windows ZIP URL and the manual download link above.
 
 ### References
 
