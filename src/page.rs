@@ -1,5 +1,5 @@
 //! Validate the final filename and construct an own-work Commons file page.
-use crate::photo::Location;
+use crate::photo::{Extension, Location};
 use anyhow::{Result, ensure};
 use regex::{Regex, RegexBuilder};
 use serde::{Deserialize, Serialize};
@@ -47,45 +47,47 @@ impl Rename {
         ))
     }
 
-    pub fn apply(&self, rule: Option<&Regex>, title: &str) -> Result<String> {
+    pub fn apply(&self, rule: Option<&Regex>, title: &str, extension: Extension) -> Result<String> {
         ensure!(
             title.len() <= 512 && self.prefix.len() <= 512,
             "Shorten the title or prefix."
         );
         let title = match rule {
-            Some(rule) => rule.replace_all(title, self.replacement.as_str()),
+            Some(rule) => rule.replace_all(stem(title), self.replacement.as_str()),
             None => title.into(),
         };
-        filename(&self.prefix, &title)
+        filename(&self.prefix, &title, extension)
+    }
+}
+
+/// A typed or pasted suffix must not change the export's actual format.
+fn stem(title: &str) -> &str {
+    let title = title.trim();
+    match title.rsplit_once('.') {
+        Some((base, ext)) if Extension::parse(ext).is_some() => base.trim(),
+        _ => title,
     }
 }
 
 /// Preserve a deliberate separator at the end of the prefix, like the PWA.
-pub fn filename(prefix: &str, title: &str) -> Result<String> {
-    let title = title.trim();
-    let base = match title.rsplit_once('.') {
-        Some((base, ext))
-            if ext.eq_ignore_ascii_case("jpg") || ext.eq_ignore_ascii_case("jpeg") =>
-        {
-            base.trim()
-        }
-        _ => title,
-    };
+pub fn filename(prefix: &str, title: &str, extension: Extension) -> Result<String> {
+    let base = stem(title);
     ensure!(!base.is_empty(), "Enter a title.");
     let name = format!("{prefix}{base}")
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
+    let suffix = extension.suffix();
     ensure!(
         !name.contains(['#', '<', '>', '[', ']', '|', '{', '}', ':', '/', '\\'])
-            && name.len() <= 236,
+            && name.len() + 1 + suffix.len() <= 240,
         "Use a shorter title without special filename characters."
     );
     ensure!(
         !GENERIC.is_match(&name),
         "Generic filename. Add a descriptive prefix or change the title."
     );
-    Ok(format!("{name}.jpg"))
+    Ok(format!("{name}.{suffix}"))
 }
 
 #[derive(Deserialize, Serialize)]

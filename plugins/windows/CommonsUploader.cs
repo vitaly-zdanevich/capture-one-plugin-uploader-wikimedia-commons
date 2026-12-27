@@ -7,7 +7,7 @@ using PhaseOne.Plugin;
 
 namespace CommonsUploader
 {
-    /// <summary>Pass JPEG export paths to the Rust review application as one batch.</summary>
+    /// <summary>Pass export paths to the Rust review application as one batch.</summary>
     public sealed class CommonsUploader : IOpenWithPlugin
     {
         /// <summary>Offer the action on rendered exports, keeping original RAWs out.</summary>

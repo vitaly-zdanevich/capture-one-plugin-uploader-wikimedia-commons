@@ -98,7 +98,7 @@ async function previewNames() {
 	const groups = Map.groupBy(rows, r => JSON.stringify(r.page.rename));
 	await Promise.all([...groups.values()].map(async group => {
 		try {
-			const data = await api('names', { rename: group[0].page.rename, titles: group.map(r => r.page.title) });
+			const data = await api('names', { rename: group[0].page.rename, titles: group.map(r => [r.id, r.page.title]) });
 			if (version !== revision) return;
 			group.forEach((row, i) => {
 				row.name = data[i].name;
@@ -214,8 +214,8 @@ async function select(row) {
 	setPoint(row.page.location);
 	const gps = row.photo.location;
 	el('exif').textContent = gps
-		? 'JPEG GPS · ' + gps.lat.toFixed(6) + ', ' + gps.lon.toFixed(6) + '. Editing the pin changes the Commons page only. The embedded GPS remains public.'
-		: 'No camera coordinates detected. The exported JPEG and its embedded metadata will be public.';
+		? 'EXIF GPS · ' + gps.lat.toFixed(6) + ', ' + gps.lon.toFixed(6) + '. Editing the pin changes the Commons page only. The embedded GPS remains public.'
+		: 'No camera coordinates detected. The original export and its embedded metadata will be public.';
 	el('original').textContent = row.photo.name;
 	el('size').textContent = (row.photo.bytes / 1048576).toFixed(2) + ' MiB';
 	chips();
@@ -224,7 +224,7 @@ async function select(row) {
 	el('preview').removeAttribute('src');
 	api('preview/' + row.id).then(blob => {
 		if (current === row) el('preview').src = previewUrl = URL.createObjectURL(blob);
-	}).catch(notice);
+	}).catch(error => { if (current === row) notice(error); });
 	if (row.done) return completed(row, row.done);
 	message('Checking for an exact match on Commons…');
 	try {
@@ -315,7 +315,7 @@ el('upload').onclick = async () => {
 
 el('discard').onclick = async () => {
 	const row = current;
-	if (!confirm('Remove the saved draft and upload progress? The JPEG will stay on disk.')) return;
+	if (!confirm('Remove the saved draft and upload progress? The export will stay on disk.')) return;
 	clearTimeout(row.timer);
 	await row.writing?.catch(() => {});
 	try { await api('draft/' + row.id, undefined, 'DELETE'); }
@@ -382,7 +382,7 @@ async function start() {
 	rows = data.photos.map((photo, id) => ({
 		id, photo, restored: Boolean(data.drafts[id]),
 		page: data.drafts[id] || {
-			title: photo.name.replace(/\.jpe?g$/i, ''), description: photo.description || '',
+			title: photo.name.slice(0, photo.name.lastIndexOf('.')), description: photo.description || '',
 			date: photo.date || '', author: photo.author || '', location: photo.location,
 			categories: [], license: 'cc-by-4.0', rename: { prefix: '', pattern: '', replacement: '' },
 		},

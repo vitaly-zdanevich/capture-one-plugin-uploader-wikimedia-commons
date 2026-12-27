@@ -305,7 +305,11 @@ impl<T: Transport> Commons<'_, T> {
         path: &Path,
     ) -> Result<Outcome> {
         let rename = &input.page.rename;
-        let name = rename.apply(rename.compile()?.as_ref(), &input.page.title)?;
+        let name = rename.apply(
+            rename.compile()?.as_ref(),
+            &input.page.title,
+            photo.extension,
+        )?;
         ensure!(input.own, "Confirm that this photo is your own work.");
         let text = input.page.wikitext(&auth.account)?;
         for attempt in 0..=3 {

@@ -1,14 +1,47 @@
-//! Metadata read from an exported JPEG, never the Capture One catalog.
-use anyhow::{Context, Result, ensure};
+//! Metadata read from the exported image, never the Capture One catalog.
+mod tiff;
+pub use tiff::preview as tiff_preview;
+
+use anyhow::{Context, Result, bail, ensure};
 use exif::{Exif, In, Tag, Value};
 use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 use std::{
     fs::File,
-    io::{self, BufReader, Read, Seek},
+    io::{self, BufRead, BufReader, Seek},
     path::PathBuf,
 };
 use time::{Date, macros::format_description};
+
+/// Only the server determines the public suffix. Keep the existing JPEG naming rule.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Extension {
+    Jpg,
+    Png,
+    Tif,
+    Tiff,
+}
+
+impl Extension {
+    pub fn parse(ext: &str) -> Option<Self> {
+        match ext.to_ascii_lowercase().as_str() {
+            "jpg" | "jpeg" => Some(Self::Jpg),
+            "png" => Some(Self::Png),
+            "tif" => Some(Self::Tif),
+            "tiff" => Some(Self::Tiff),
+            _ => None,
+        }
+    }
+
+    pub fn suffix(self) -> &'static str {
+        match self {
+            Self::Jpg => "jpg",
+            Self::Png => "png",
+            Self::Tif => "tif",
+            Self::Tiff => "tiff",
+        }
+    }
+}
 
 /// Decimal degrees at the camera, with negative values south and west.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -21,6 +54,32 @@ impl Location {
     pub fn valid(self) -> bool {
         (-90.0..=90.0).contains(&self.lat) && (-180.0..=180.0).contains(&self.lon)
     }
+
+    /// Never guess a missing hemisphere.
+    fn from_dms(lat: [f64; 3], ns: &str, lon: [f64; 3], ew: &str) -> Option<Self> {
+        let degrees = |[d, m, s]: [f64; 3]| (m < 60. && s < 60.).then_some(d + m / 60. + s / 3600.);
+        let point = Self {
+            lat: match ns {
+                "N" => degrees(lat)?,
+                "S" => -degrees(lat)?,
+                _ => return None,
+            },
+            lon: match ew {
+                "E" => degrees(lon)?,
+                "W" => -degrees(lon)?,
+                _ => return None,
+            },
+        };
+        point.valid().then_some(point)
+    }
+}
+
+#[derive(Default)]
+struct Metadata {
+    location: Option<Location>,
+    date: Option<String>,
+    author: Option<String>,
+    description: Option<String>,
 }
 
 /// Browser-visible defaults. Keep local paths and hashes in the Rust process.
@@ -30,6 +89,8 @@ pub struct Photo {
     pub path: PathBuf,
     #[serde(skip)]
     pub sha1: String,
+    #[serde(skip)]
+    pub extension: Extension,
     pub name: String,
     pub bytes: u64,
     pub location: Option<Location>,
@@ -39,25 +100,34 @@ pub struct Photo {
 }
 
 impl Photo {
-    /// Only accept rendered JPEGs. Read EXIF without decoding the pixel data.
+    /// Require a matching extension and signature before inspecting metadata.
     pub fn read(path: PathBuf) -> Result<Self> {
         let path = std::path::absolute(path)?;
-        let mut file = File::open(&path).context("Could not open the export.")?;
-        let bytes = file.metadata()?.len();
-        let mut magic = [0; 3];
-        let ext = path.extension().unwrap_or_default().to_ascii_lowercase();
-        ensure!(
-            (ext == "jpg" || ext == "jpeg")
-                && file.read_exact(&mut magic).is_ok()
-                && magic == [0xff, 0xd8, 0xff],
-            "Choose JPEG in the Capture One export recipe."
-        );
-        file.rewind()?;
-        let data = exif::Reader::new()
-            .read_from_container(&mut BufReader::new(&mut file))
-            .ok();
-        let field = |tag| ascii(data.as_ref()?, tag).map(str::to_owned);
-        let date = field(Tag::DateTimeOriginal).and_then(|value| {
+        let mut file = BufReader::new(File::open(&path).context("Could not open the export.")?);
+        let bytes = file.get_ref().metadata()?.len();
+        let extension = path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .and_then(Extension::parse)
+            .context("Choose JPEG, PNG or TIFF in the Capture One export recipe.")?;
+        let magic = file.fill_buf()?;
+        let metadata = match extension {
+            Extension::Jpg if magic.starts_with(b"\xff\xd8\xff") => exif_metadata(&mut file),
+            Extension::Png if magic.starts_with(b"\x89PNG\r\n\x1a\n") => {
+                png::Decoder::new(&mut file)
+                    .read_header_info()
+                    .context("Cannot read this PNG export.")?;
+                file.rewind()?;
+                exif_metadata(&mut file)
+            }
+            Extension::Tif | Extension::Tiff
+                if magic.starts_with(b"II*\0") || magic.starts_with(b"MM\0*") =>
+            {
+                tiff::metadata(&mut file)?
+            }
+            _ => bail!("The file does not match its extension. Export a JPEG, PNG or TIFF."),
+        };
+        let date = metadata.date.and_then(|value| {
             Date::parse(
                 value.get(..10)?,
                 format_description!("[year]:[month]:[day]"),
@@ -66,6 +136,7 @@ impl Photo {
             .map(|d| d.to_string())
         });
         Ok(Self {
+            extension,
             name: path
                 .file_name()
                 .context("Missing filename.")?
@@ -73,10 +144,10 @@ impl Photo {
                 .into_owned(),
             path,
             bytes,
-            sha1: digest(&mut file)?,
-            location: data.as_ref().and_then(location),
-            author: field(Tag::Artist),
-            description: field(Tag::ImageDescription),
+            sha1: digest(&mut file.into_inner())?,
+            location: metadata.location,
+            author: metadata.author,
+            description: metadata.description,
             date,
         })
     }
@@ -106,6 +177,19 @@ fn digest(file: &mut File) -> io::Result<String> {
     Ok(format!("{:x}", hash.finalize()))
 }
 
+fn exif_metadata(file: &mut BufReader<File>) -> Metadata {
+    let Ok(data) = exif::Reader::new().read_from_container(file) else {
+        return Metadata::default();
+    };
+    let field = |tag| ascii(&data, tag).map(str::to_owned);
+    Metadata {
+        author: field(Tag::Artist),
+        description: field(Tag::ImageDescription),
+        date: field(Tag::DateTimeOriginal),
+        location: location(&data),
+    }
+}
+
 fn ascii(data: &Exif, tag: Tag) -> Option<&str> {
     let Value::Ascii(values) = &data.get_field(tag, In::PRIMARY)?.value else {
         return None;
@@ -114,31 +198,20 @@ fn ascii(data: &Exif, tag: Tag) -> Option<&str> {
     (!s.is_empty()).then_some(s)
 }
 
-/// EXIF records hemispheres separately. Never guess if a reference is missing.
 fn location(data: &Exif) -> Option<Location> {
-    let coordinate = |tag, reference, positive, negative| {
+    let coordinate = |tag| {
         let Value::Rational(parts) = &data.get_field(tag, In::PRIMARY)?.value else {
             return None;
         };
         let [d, m, s] = parts.as_slice() else {
             return None;
         };
-        if m.to_f64() >= 60.0 || s.to_f64() >= 60.0 {
-            return None;
-        }
-        let degrees = d.to_f64() + m.to_f64() / 60.0 + s.to_f64() / 3600.0;
-        let hemisphere = ascii(data, reference)?;
-        if hemisphere == positive {
-            Some(degrees)
-        } else if hemisphere == negative {
-            Some(-degrees)
-        } else {
-            None
-        }
+        Some([d.to_f64(), m.to_f64(), s.to_f64()])
     };
-    let point = Location {
-        lat: coordinate(Tag::GPSLatitude, Tag::GPSLatitudeRef, "N", "S")?,
-        lon: coordinate(Tag::GPSLongitude, Tag::GPSLongitudeRef, "E", "W")?,
-    };
-    point.valid().then_some(point)
+    Location::from_dms(
+        coordinate(Tag::GPSLatitude)?,
+        ascii(data, Tag::GPSLatitudeRef)?,
+        coordinate(Tag::GPSLongitude)?,
+        ascii(data, Tag::GPSLongitudeRef)?,
+    )
 }

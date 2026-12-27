@@ -1,12 +1,12 @@
 # Capture One uploader for Wikimedia Commons
 
-Review JPEG exports from Capture One and publish your own photographs to [Wikimedia Commons](https://commons.wikimedia.org/). A native **Open With** plugin starts a Rust application that opens a review form in your default browser. You decide when to publish each photo.
+Review JPEG, PNG and TIFF exports from Capture One and publish your own photographs to [Wikimedia Commons](https://commons.wikimedia.org/). A native **Open With** plugin starts a Rust application that opens a review form in your default browser. You decide when to publish each photo.
 
-**Compatibility.** The plugin has been tested in Capture One on macOS. The Windows plugin still needs testing inside Capture One. Both packages include a standalone launcher so you can also use the export recipe directly. The builds are independent of Capture One and Wikimedia. The macOS package is signed ad hoc and has no Apple notarization. The Windows executable is unsigned.
+**Compatibility.** The macOS plugin was tested in Capture One with JPEG exports. PNG and TIFF support requires version 0.2.0 or later. The Windows plugin still needs testing inside Capture One. Both packages include a standalone launcher so you can also use the export recipe directly. The builds are independent of Capture One and Wikimedia. The macOS package is signed ad hoc and has no Apple notarization. The Windows executable is unsigned.
 
 ## Install
 
-Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop). For manual installation, download the platform ZIP from **Assets** in [release 0.1.1](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/tag/v0.1.1). The automatically generated source archives contain source code only.
+Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop). For manual installation, download the platform ZIP from **Assets** in [GitHub Releases](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases). The automatically generated source archives contain source code only.
 
 ### Windows x64
 
@@ -15,7 +15,7 @@ Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-wit
 3. If automatic detection fails, locate `PhaseOne.Plugin.dll` in the Capture One installation and drag it onto `Install.cmd`. The installer writes the plugin under `%LOCALAPPDATA%\CaptureOne\Plugins\org.vitaly.commons`.
 4. Open Capture One. In **Edit → Preferences → Plugins**, enable **Commons Uploader**.
 
-If the plugin is unavailable, choose the extracted `commons-uploader.exe` as the external application in your export recipe. You can also drag several JPEGs onto the executable.
+If the plugin is unavailable, choose the extracted `commons-uploader.exe` as the external application in your export recipe. You can also drag several exports onto the executable.
 
 #### Windows with Scoop
 
@@ -34,7 +34,7 @@ The plugin has its own copy of the uploader in `%LOCALAPPDATA%\CaptureOne\Plugin
 
 1. Extract `Commons-Uploader-macOS.zip`. Move `Commons Uploader.app` to Applications. Keep the app for reopening drafts.
 2. Double-click `Commons Uploader.coplugin` to install it. Alternatively, open **Capture One → Settings → Plugins**, click **+** and select the bundle. Enable **Commons Uploader**.
-3. If the plugin is unavailable, choose `Commons Uploader.app` in the export recipe or drag JPEGs onto the app. macOS may ask you to approve the application. Check the download source and the release checksum before opening a test build.
+3. If the plugin is unavailable, choose `Commons Uploader.app` in the export recipe or drag exports onto the app. macOS may ask you to approve the application. Check the download source and the release checksum before opening a test build.
 
 See [Capture One's plugin installation instructions](https://support.captureone.com/hc/en-us/articles/360002659798-Installing-a-plugin-for-publishing-images).
 
@@ -51,23 +51,25 @@ Open **Capture One → Settings → Plugins** and enable **Commons Uploader**.
 
 ## Try it without publishing
 
-1. In Capture One, create an export recipe named **Wikimedia Commons**. Select **JPEG**, high quality and sRGB. Choose a persistent output folder. The uploader needs the exported files to reopen drafts.
+1. In Capture One, create an export recipe named **Wikimedia Commons**. Choose **JPEG** (`.jpg`, `.jpeg`), **PNG** (`.png`) or **TIFF** (`.tif`, `.tiff`). High-quality JPEG in sRGB is a good starting point for photographs. Choose a persistent output folder. The uploader needs the exported files to reopen drafts.
 2. Choose **Upload to Wikimedia Commons** or the standalone application in the recipe's **Open With** field. Export a photo. Using the recipe ensures that your edits are rendered. The separate **Image → Open With** command can send the unedited original.
 3. Check the preview, public filename, date, author and camera position. Try a category and follow its link. An identical file already on Commons should display a link to its file page.
 4. Click **Save & close** and open the standalone launcher without any files. Your unfinished edits should reappear. You can test all these steps without signing in or publishing.
 
-Capture One may send exports individually. To rename several photos together, open their JPEGs as one selection with the standalone launcher. See [opening processed files in an external application](https://support.captureone.com/hc/en-us/articles/360002634577-Opening-processed-files-with-an-external-application) and [supported export formats](https://support.captureone.com/hc/en-us/articles/360002629217-File-formats-for-processing-and-export).
+Capture One may send exports individually. To rename several photos together, open them as one selection with the standalone launcher. You can mix formats. See [opening processed files in an external application](https://support.captureone.com/hc/en-us/articles/360002634577-Opening-processed-files-with-an-external-application), [Capture One export formats](https://support.captureone.com/hc/en-us/articles/360021057478-Format-and-Size) and [Commons file types](https://commons.wikimedia.org/wiki/Commons:File_types).
+
+**TIFF previews** are generated locally as small 8-bit PNGs for browser compatibility. Check the original for precise color and detail, or if a preview is unavailable. The uploader sends the original TIFF, including its full bit depth.
 
 ## Prepare your upload
 
-- **Title** becomes the public filename. Generic names such as `IMG_0001.jpg`, `DSC_0042.jpg`, dates and numeric sequences are blocked. The queue previews the final names. Original files stay unchanged.
+- **Title** becomes the public filename. The uploader adds the extension from the export (`.jpg`, `.png`, `.tif` or `.tiff`). Generic names such as `IMG_0001.jpg`, `DSC_0042.png`, dates and numeric sequences are blocked. The queue previews the final names. Original files stay unchanged.
 - **Batch rename** applies a [Rust regular expression](https://docs.rs/regex/latest/regex/#syntax) to the title without its extension, then adds the prefix. Use `^IMG_` and `Batumi_` to turn `IMG_0001.jpg` into `Batumi_0001.jpg`. Alternatively set the prefix to `Batumi sunset ` including the trailing space. Use `$1` to insert the first captured group.
 - **Description, Author and Capture date** use EXIF ImageDescription, Artist and DateTimeOriginal when available. A blank author credits the signed-in account. Enter descriptions and author names as plain text.
 - **License** defaults to [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). You can select CC BY-SA 4.0 or CC0. The file page identifies the source as your own work. Read [Commons licensing guidance](https://commons.wikimedia.org/wiki/Commons:Licensing) before publishing.
 - **Categories** suggests recently used categories on focus and searches Commons as you type. Click a suggestion or press Enter to add your text. Click a category to open its page. Use × to remove it.
 - **Camera location** comes from EXIF GPS. You can enter decimal coordinates or open the map, pan, zoom and click to set the [camera location](https://commons.wikimedia.org/wiki/Template:Location). Opening the map requests tiles for the visible area from [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
-**Privacy matters.** The original exported JPEG is uploaded unchanged, including its embedded metadata. Editing or clearing the map pin changes the Commons file page only. To remove sensitive GPS information, exclude it from the export itself and reopen the new JPEG. The uploader checks each selected export's SHA-1 on Commons before transferring photo data. This sends the hash to Commons. Category searches send the typed query.
+**Privacy matters.** The original export is uploaded unchanged, including its embedded metadata. Editing or clearing the map pin changes the Commons file page only. To remove sensitive GPS information, exclude it from the export itself and reopen the new file. The uploader checks each selected export's SHA-1 on Commons before transferring photo data. This sends the hash to Commons. Category searches send the typed query.
 
 ## Sign in and publish
 
@@ -79,13 +81,13 @@ Confirm that the photo is your own work and click **Upload to Commons**. A succe
 
 ## Resume a draft or an interrupted transfer
 
-Open the standalone launcher without arguments, or reopen the same JPEG. The uploader saves draft metadata and paths, up to 50 recent categories, and the account name and file key for an interrupted transfer. No additional JPEG copy is stored. Keep the exports in place. Changed or missing files are flagged.
+Open the standalone launcher without arguments, or reopen the same export. The uploader saves draft metadata and paths, up to 50 recent categories, and the account name and file key for an interrupted transfer. No additional image copy is stored. Keep the exports in place. Changed or missing files are flagged.
 
 - Windows stores state in `%LOCALAPPDATA%\CaptureOneCommons`.
 - macOS stores state in `~/Library/Application Support/CaptureOneCommons`.
 - Linux development builds use `~/.local/share/CaptureOneCommons`.
 
-Review the photo, sign in and approve the upload again. The uploader streams 4 MiB chunks and retries temporary failures up to three times. It checks the saved position with Commons and can restart an expired upload. **Discard draft** removes local progress and leaves the JPEG in place.
+Review the photo, sign in and approve the upload again. The uploader streams 4 MiB chunks and retries temporary failures up to three times. It checks the saved position with Commons and can restart an expired upload. **Discard draft** removes local progress and leaves the export in place.
 
 The editor listens on a random loopback port. Treat the tab URL as private. **Save & close** stops the editor. An idle editor shuts down after 30 minutes.
 
@@ -100,7 +102,7 @@ cargo test --locked
 npm ci
 npm run lint
 npm test
-cargo run --locked -- /path/to/one.jpg /path/to/two.jpg
+cargo run --locked -- /path/to/one.jpg /path/to/two.png /path/to/three.tif
 ```
 
 On Linux, run `npx playwright install --with-deps chromium webkit` followed by `npm run test:browser` to test the actual editor against mock responses. Run `bash tests/coverage.sh` with jq and LLVM tools matching rustc for a Rust coverage report.

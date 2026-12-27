@@ -66,6 +66,39 @@ fn export(dir: &Path, data: &[u8]) -> Photo {
 }
 
 #[tokio::test]
+async fn original_png_and_tiff_bytes_and_suffixes_reach_commons() {
+    let dir = tempdir().unwrap();
+    for (ext, bytes) in [
+        ("png", crate::tests::png_fixture()),
+        ("tif", crate::tests::tiff_fixture("N", true)),
+        ("tiff", crate::tests::tiff_fixture("S", false)),
+    ] {
+        let path = dir.path().join(format!("city.{ext}"));
+        fs::write(&path, &bytes).unwrap();
+        let photo = Photo::read(path).unwrap();
+        let name = format!("Batumi promenade.{ext}");
+        let http = client().unwrap();
+        let transport = Mock::new([
+            empty(),
+            Ok(json!({"upload":{"result":"Success","filekey":"abc"}})),
+            Ok(json!({"upload":{"result":"Success","filename":name}})),
+        ]);
+        let api = Commons {
+            http: &http,
+            transport: &transport,
+        };
+        let mut item = input();
+        item.page.title.push_str(".JPG");
+        api.publish(&photo, &item, &auth(), &dir.path().join("stash"))
+            .await
+            .unwrap();
+        let calls = transport.calls.lock().unwrap();
+        assert!(calls[1].contains(String::from_utf8_lossy(&bytes).as_ref()));
+        assert!(calls[1].contains(&name) && calls[2].contains(&name));
+    }
+}
+
+#[tokio::test]
 async fn no_upload_for_generic_unconfirmed_or_duplicate_images() {
     let dir = tempdir().unwrap();
     let file = export(dir.path(), b"test-image");

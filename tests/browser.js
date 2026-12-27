@@ -31,7 +31,7 @@ for (const engine of [chromium, webkit]) {
 		const page = await browser.newPage();
 		const errors = [];
 		page.on('pageerror', e => errors.push(e.message));
-		const images = [1, 2].map(i => join(home, 'IMG_000' + i + '.jpg'));
+		const images = ['IMG_0001.jpg', 'IMG_0002.PNG'].map(name => join(home, name));
 		for (const [i, path] of images.entries()) {
 			const data = await page.evaluate(n => {
 				const canvas = document.createElement('canvas');
@@ -39,10 +39,13 @@ for (const engine of [chromium, webkit]) {
 				const ctx = canvas.getContext('2d');
 				ctx.fillStyle = n ? 'navy' : 'tan';
 				ctx.fillRect(0, 0, 10, 10);
-				return canvas.toDataURL('image/jpeg').split(',')[1];
+				return canvas.toDataURL(n ? 'image/png' : 'image/jpeg').split(',')[1];
 			}, i);
 			await writeFile(path, Buffer.from(data, 'base64'));
 		}
+		// 3 x 2 RGB TIFF with LZW compression.
+		images.push(join(home, 'IMG_0003.tiff'));
+		await writeFile(images[2], Buffer.from('SUkqABYAAACAP9rgCBQSBwWEQOAgAAoAAAEDAAEAAAADAAAAAQEDAAEAAAACAAAAAgEDAAMAAACUAAAAAwEDAAEAAAAFAAAABgEDAAEAAAACAAAAEQEEAAEAAAAIAAAAFQEDAAEAAAADAAAAFgEDAAEAAAACAAAAFwEEAAEAAAANAAAAHAEDAAEAAAABAAAAAAAAAAgACAAIAA==', 'base64'));
 		const submissions = [];
 		const existing = { duplicate: true, url: 'https://commons.wikimedia.org/wiki/File:Old.jpg' };
 		await page.route('**/api/check/*', r => r.fulfill({ contentType: 'application/json', body: r.request().url().endsWith('/1') ? JSON.stringify(existing) : 'null' }));
@@ -73,7 +76,11 @@ for (const engine of [chromium, webkit]) {
 		await page.goto(await launch(home, [], t));
 		await page.getByText('Draft restored').waitFor();
 		assert.equal(await page.inputValue('#author'), 'Test author');
-		await page.getByRole('button', { name: 'Batumi_0002.jpg' }).click();
+		await page.getByRole('button', { name: 'Batumi_0003.tiff' }).click();
+		await page.waitForFunction(() => document.getElementById('preview').naturalWidth === 3);
+		assert.equal(await page.inputValue('#title'), 'IMG_0003');
+		await page.getByRole('button', { name: 'Batumi_0002.png' }).click();
+		await page.waitForFunction(() => document.getElementById('preview').naturalWidth === 10);
 		await page.getByText('Already on Commons', { exact: false }).waitFor();
 		assert.equal(await page.getAttribute('#result a', 'href'), existing.url);
 		await page.locator('#queue button').first().click();

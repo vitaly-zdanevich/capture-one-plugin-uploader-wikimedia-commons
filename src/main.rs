@@ -1,4 +1,4 @@
-//! A short-lived, loopback-only review form for the JPEGs supplied by Capture One.
+//! A short-lived, loopback-only review form for exports supplied by Capture One.
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
 mod commons;
@@ -19,7 +19,7 @@ use axum::{
 };
 use commons::{Commons, Outcome, Submission};
 use page::Rename;
-use photo::Photo;
+use photo::{Extension, Photo};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{env, path::PathBuf, process::Command, sync::Arc, time::Duration};
@@ -77,7 +77,7 @@ impl Session {
         }
         if photos.is_empty() && skipped.is_empty() {
             skipped.push(
-                "Export a JPEG from Capture One and choose Commons Uploader under Open With."
+                "Export a JPEG, PNG or TIFF from Capture One and choose Commons Uploader under Open With."
                     .into(),
             );
         }
@@ -227,31 +227,49 @@ async fn progress(State(s): State<Shared>, Path(id): Path<usize>) -> Reply<Json<
 }
 
 async fn preview(State(session): State<Shared>, Path(id): Path<usize>) -> Reply<Response> {
-    let file = session.photo(id)?.open().await.map_err(invalid)?;
-    Ok((
-        [(header::CONTENT_TYPE, "image/jpeg")],
-        Body::from_stream(ReaderStream::new(file)),
-    )
-        .into_response())
+    let photo = session.photo(id)?;
+    let file = photo.open().await.map_err(invalid)?;
+    let (mime, body) = match photo.extension {
+        Extension::Jpg => ("image/jpeg", Body::from_stream(ReaderStream::new(file))),
+        Extension::Png => ("image/png", Body::from_stream(ReaderStream::new(file))),
+        Extension::Tif | Extension::Tiff => {
+            // Bound memory when switching quickly between large exports.
+            static DECODE: Mutex<()> = Mutex::const_new(());
+            let _guard = DECODE.lock().await;
+            let file = file.into_std().await;
+            let bytes = tokio::task::spawn_blocking(move || photo::tiff_preview(file))
+                .await
+                .context("Could not generate the TIFF preview.")
+                .and_then(|result| {
+                    result.context("TIFF preview unavailable. Check the original before uploading.")
+                })
+                .map_err(invalid)?;
+            ("image/png", Body::from(bytes))
+        }
+    };
+    Ok(([(header::CONTENT_TYPE, mime)], body).into_response())
 }
 
 #[derive(Deserialize)]
 struct Batch {
     rename: Rename,
-    titles: Vec<String>,
+    // A group can be a subset of the queue, e.g. after restoring drafts.
+    titles: Vec<(usize, String)>,
 }
 
 /// Return per-row issues for immediate feedback before publishing any image.
-async fn names(Json(batch): Json<Batch>) -> Reply<Json<Vec<Value>>> {
+async fn names(State(session): State<Shared>, Json(batch): Json<Batch>) -> Reply<Json<Vec<Value>>> {
     let rule = batch.rename.compile().map_err(invalid)?;
-    let rows = batch
-        .titles
-        .iter()
-        .map(|title| match batch.rename.apply(rule.as_ref(), title) {
-            Ok(name) => json!({"name": name}),
-            Err(error) => json!({"error": error.to_string()}),
-        })
-        .collect();
+    let mut rows = Vec::with_capacity(batch.titles.len());
+    for (id, title) in batch.titles {
+        let photo = session.photo(id)?;
+        rows.push(
+            match batch.rename.apply(rule.as_ref(), &title, photo.extension) {
+                Ok(name) => json!({"name": name}),
+                Err(error) => json!({"error": error.to_string()}),
+            },
+        );
+    }
     Ok(Json(rows))
 }
 

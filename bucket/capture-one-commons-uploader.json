@@ -1,6 +1,6 @@
 {
     "version": "0.1.1",
-    "description": "Review Capture One JPEG exports and upload them to Wikimedia Commons. Includes a standalone uploader and an experimental plugin.",
+    "description": "Review Capture One exports and upload them to Wikimedia Commons. Includes a standalone uploader and a Capture One plugin.",
     "homepage": "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons",
     "license": "MIT",
     "architecture": {
