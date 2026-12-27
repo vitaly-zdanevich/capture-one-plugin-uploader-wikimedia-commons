@@ -2,6 +2,8 @@
 
 Review JPEG, PNG and TIFF exports from Capture One and publish your own photographs to [Wikimedia Commons](https://commons.wikimedia.org/). A native **Open With** plugin starts a Rust application that opens a review form in your default browser. You decide when to publish each photo.
 
+![Commons Uploader showing a photo of Marjanishvili Theatre in Tbilisi, batch renaming controls and file details for Wikimedia Commons](screenshot.jpg)
+
 **Compatibility.** The macOS plugin was tested in Capture One with JPEG exports. PNG and TIFF support requires version 0.2.0 or later. The Windows plugin still needs testing inside Capture One. Both packages include a standalone launcher so you can also use the export recipe directly. The builds are independent of Capture One and Wikimedia. The macOS package is signed ad hoc and has no Apple notarization. The Windows executable is unsigned.
 
 ## Install

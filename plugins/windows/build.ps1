@@ -7,7 +7,7 @@ $test = (Resolve-Path -LiteralPath '.\tests\WindowsTest.cs').Path
 $work = Join-Path $env:RUNNER_TEMP 'commons bridge'
 $package = Join-Path $work 'package'
 New-Item -Type Directory -Force -Path $package,dist | Out-Null
-Copy-Item plugins/windows/CommonsUploader.cs,plugins/windows/Install.cmd,plugins/windows/manifest.xml,target/release/commons-uploader.exe,README.md,LICENSE -Destination $package
+Copy-Item plugins/windows/CommonsUploader.cs,plugins/windows/Install.cmd,plugins/windows/manifest.xml,target/release/commons-uploader.exe,README.md,screenshot.jpg,LICENSE -Destination $package
 & $compiler /nologo /warnaserror /target:library "/out:$work\PhaseOne.Plugin.dll" $mock
 if ($LASTEXITCODE) { throw 'Mock SDK compilation failed.' }
 & $compiler /nologo /warnaserror "/reference:$work\PhaseOne.Plugin.dll" "/out:$work\test.exe" "$package\CommonsUploader.cs" $test

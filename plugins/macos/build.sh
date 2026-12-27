@@ -19,5 +19,5 @@ for executable in "$bundle/MacOS/commons-uploader" "$app/Contents/Resources/comm
 	codesign --force --sign - "$executable"
 	codesign --verify --strict "$executable"
 done
-cp README.md LICENSE "$out/"
+cp README.md screenshot.jpg LICENSE "$out/"
 ditto -c -k --sequesterRsrc "$out" dist/Commons-Uploader-macOS.zip
