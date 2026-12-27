@@ -1,6 +1,6 @@
 cask "capture-one-commons-uploader" do
-  version "0.1.1"
-  sha256 "1546dece3425b466e1d024aa9691b218f3b52ea67238d7f8349b4bbf4c996981"
+  version "0.2.0"
+  sha256 "91f56900b2eb5fc3af01c472597bf9a2d7da39e6cef8f74859a4dcb877ffe7ef"
 
   url "https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/download/v#{version}/Commons-Uploader-macOS.zip"
   name "Commons Uploader for Capture One"

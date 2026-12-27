@@ -6,7 +6,7 @@ Review JPEG, PNG and TIFF exports from Capture One and publish your own photogra
 
 ## Install
 
-Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop). For manual installation, download the platform ZIP from **Assets** in [GitHub Releases](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases). The automatically generated source archives contain source code only.
+Use [Homebrew on macOS](#macos-with-homebrew) or [Scoop on Windows](#windows-with-scoop). For manual installation, download the platform ZIP from **Assets** in [release 0.2.0](https://github.com/vitaly-zdanevich/capture-one-plugin-uploader-wikimedia-commons/releases/tag/v0.2.0). The automatically generated source archives contain source code only.
 
 ### Windows x64
 
