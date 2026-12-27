@@ -3,7 +3,7 @@ use super::{Location, Metadata};
 use ::tiff::{
     ColorType,
     decoder::{Decoder, DecodingResult, IfdDecoder, ifd::Value},
-    tags::Tag,
+    tags::{ExtraSamples, Tag},
 };
 use anyhow::{Context, Result, bail, ensure};
 use std::io::{BufReader, Read, Seek};
@@ -73,13 +73,31 @@ pub fn preview(file: std::fs::File) -> Result<Vec<u8>> {
         "Unexpected TIFF dimensions."
     );
     let color = image.colortype()?;
+    let extra = image
+        .get_tag_unsigned(Tag::ExtraSamples)
+        .ok()
+        .and_then(ExtraSamples::from_u16);
     let output = match color {
         ColorType::Gray(_) => png::ColorType::Grayscale,
         ColorType::GrayA(_) => png::ColorType::GrayscaleAlpha,
+        // The decoder reports grayscale with extra channels as Multiband.
+        ColorType::Multiband { num_samples: 2, .. }
+            if matches!(
+                extra,
+                Some(ExtraSamples::AssociatedAlpha | ExtraSamples::UnassociatedAlpha)
+            ) =>
+        {
+            png::ColorType::GrayscaleAlpha
+        }
         ColorType::RGB(_) | ColorType::CMYK(_) => png::ColorType::Rgb,
         ColorType::RGBA(_) => png::ColorType::Rgba,
         _ => bail!("Unsupported TIFF color space."),
     };
+    let premultiplied = extra == Some(ExtraSamples::AssociatedAlpha)
+        && matches!(
+            output,
+            png::ColorType::GrayscaleAlpha | png::ColorType::Rgba
+        );
     let channels = usize::from(color.num_samples());
     let step = width.max(height).div_ceil(1024);
     let (w, h) = (width.div_ceil(step), height.div_ceil(step));
@@ -134,6 +152,13 @@ pub fn preview(file: std::fs::File) -> Result<Vec<u8>> {
                     for i in 0..output.samples() {
                         pixels[dst + i] = if matches!(color, ColorType::CMYK(_)) {
                             (u16::from(255 - sample(i)) * u16::from(255 - sample(3)) / 255) as u8
+                        } else if premultiplied && i < channels - 1 {
+                            // PNG stores color independently of opacity.
+                            let alpha = u16::from(sample(channels - 1));
+                            (u16::from(sample(i)) * 255 + alpha / 2)
+                                .checked_div(alpha)
+                                .unwrap_or(0)
+                                .min(255) as u8
                         } else {
                             sample(i)
                         };

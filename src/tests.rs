@@ -242,6 +242,40 @@ async fn png_and_tiff_read_exif_and_preview_without_changing_the_export() {
 }
 
 #[test]
+fn preview_handles_grayscale_tiff_transparency() {
+    for (alpha_type, expected) in [(1, 128), (2, 64)] {
+        let fields = [
+            (Tag::ImageWidth, vec![2]),
+            (Tag::ImageLength, vec![1]),
+            (Tag::BitsPerSample, vec![8, 8]),
+            (Tag::PhotometricInterpretation, vec![1]),
+            (Tag::SamplesPerPixel, vec![2]),
+            (Tag::RowsPerStrip, vec![1]),
+            (Tag(exif::Context::Tiff, 338), vec![alpha_type]),
+        ]
+        .map(|(tag, values)| Field {
+            tag,
+            ifd_num: In::PRIMARY,
+            value: ExifValue::Short(values),
+        });
+        let mut writer = Writer::new();
+        for field in &fields {
+            writer.push_field(field);
+        }
+        writer.set_strips(&[&[64, 128, 0, 0]], In::PRIMARY);
+        let mut file = tempfile::tempfile().unwrap();
+        writer.write(&mut file, true).unwrap();
+        file.rewind().unwrap();
+        let bytes = photo::tiff_preview(file).unwrap();
+        let mut reader = png::Decoder::new(Cursor::new(bytes)).read_info().unwrap();
+        let mut preview = [0; 4];
+        assert_eq!(reader.info().color_type, png::ColorType::GrayscaleAlpha);
+        reader.next_frame(&mut preview).unwrap();
+        assert_eq!(preview, [expected, 128, 0, 0]);
+    }
+}
+
+#[test]
 fn preview_samples_compressed_16_bit_tiff_strips_and_applies_orientation() {
     use tiff::encoder::{Compression, TiffEncoder, colortype::RGB16};
     for compression in [Compression::Lzw, Compression::Deflate(Default::default())] {

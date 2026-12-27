@@ -47,6 +47,8 @@ brew tap vitaly-zdanevich/capture-one https://github.com/vitaly-zdanevich/captur
 brew install --cask vitaly-zdanevich/capture-one/capture-one-commons-uploader
 ```
 
+If Homebrew asks you to trust the cask, review the [cask file](Casks/capture-one-commons-uploader.rb) first. To trust just this uploader, run `brew trust --cask vitaly-zdanevich/capture-one/capture-one-commons-uploader` and repeat the install command.
+
 Open **Capture One → Settings → Plugins** and enable **Commons Uploader**.
 
 ## Try it without publishing
